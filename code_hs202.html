@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CompanionConnect | IIT Ropar</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
+*,*::before,*::after{box-sizing:border-box}
+body{font-family:'Plus Jakarta Sans',sans-serif;-webkit-font-smoothing:antialiased}
+.view-section{display:none;min-height:70vh;animation:fadeUp 0.35s ease-out}
+.view-section.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.glass-nav{background:rgba(255,255,255,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(0,0,0,0.06)}
+.dark .glass-nav{background:rgba(15,23,42,0.85);border-bottom-color:rgba(255,255,255,0.06)}
+.auth-tab.active{color:#059669;border-bottom:2.5px solid #059669}
+.auth-tab{color:#94a3b8;border-bottom:2.5px solid transparent;padding-bottom:6px;transition:all .2s}
+.nav-link{position:relative;padding-bottom:4px}
+.nav-link::after{content:'';position:absolute;bottom:0;left:0;width:0;height:2px;background:#059669;transition:width .2s}
+.nav-link:hover::after,.nav-link.active-nav::after{width:100%}
+.sport-card,.acad-card{transition:all .22s cubic-bezier(.4,0,.2,1)}
+.sport-card:hover,.acad-card:hover{transform:translateY(-4px);box-shadow:0 20px 40px -12px rgba(0,0,0,0.12)}
+.feed-card{transition:all .15s ease}
+.feed-card:hover{background:#f8fafc;transform:translateX(2px)}
+#request-modal{transition:opacity .2s ease,visibility .2s ease}
+#request-modal.hidden-modal{opacity:0;visibility:hidden;pointer-events:none}
+#request-modal.shown-modal{opacity:1;visibility:visible;pointer-events:all}
+.modal-inner{transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .25s ease}
+#request-modal.hidden-modal .modal-inner{transform:scale(.93) translateY(10px);opacity:0}
+#request-modal.shown-modal .modal-inner{transform:scale(1) translateY(0);opacity:1}
+.pulse-ring{animation:pulseRing 1.8s ease infinite}
+@keyframes pulseRing{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.12);opacity:1}}
+.skeleton{background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%);background-size:200% 100%;animation:shimmer 1.4s infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.btn-primary{background:#059669;color:#fff;font-weight:700;border-radius:16px;padding:14px 28px;transition:all .18s;border:none;cursor:pointer}
+.btn-primary:hover{background:#047857;transform:translateY(-1px);box-shadow:0 8px 24px -6px rgba(5,150,105,0.4)}
+.btn-primary:active{transform:translateY(0)}
+.btn-primary:disabled{background:#94a3b8;box-shadow:none;transform:none;cursor:not-allowed}
+.btn-secondary{background:#fff;color:#1e293b;font-weight:700;border-radius:16px;padding:14px 28px;transition:all .18s;border:2px solid #e2e8f0;cursor:pointer}
+.btn-secondary:hover{border-color:#059669;color:#059669;background:#f0fdf4}
+.input-field{width:100%;padding:14px 18px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;outline:none;font-family:'Plus Jakarta Sans',sans-serif;font-size:15px;transition:border .18s,box-shadow .18s;color:#1e293b}
+.input-field:focus{border-color:#059669;box-shadow:0 0 0 3px rgba(5,150,105,0.12)}
+.input-field.error{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,0.1)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);background:#1e293b;color:#fff;padding:12px 24px;border-radius:999px;font-size:14px;font-weight:600;z-index:9999;transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .3s;opacity:0;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.success{background:#059669}
+.toast.error{background:#dc2626}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}
+@media(max-width:768px){.mobile-menu{display:block}.desktop-menu{display:none}}
+@media(min-width:769px){.mobile-menu{display:none}.desktop-menu{display:flex}}
+.my-post-card{border-left:3px solid #059669}
+#mobile-drawer{transition:transform .3s cubic-bezier(.4,0,.2,1),opacity .3s}
+</style>
+</head>
+<body class="bg-slate-50 text-slate-900" onload="init()">
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen" class="fixed inset-0 z-[200] flex items-center justify-center p-4" style="background:linear-gradient(135deg,#064e3b 0%,#065f46 50%,#047857 100%)">
+  <div class="absolute inset-0 overflow-hidden pointer-events-none">
+    <div style="position:absolute;width:400px;height:400px;border-radius:50%;background:rgba(255,255,255,0.04);top:-100px;right:-80px"></div>
+    <div style="position:absolute;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,0.03);bottom:-60px;left:-60px"></div>
+  </div>
+  <div class="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl p-8 relative z-10">
+    <div class="text-center mb-7">
+      <div class="inline-flex items-center justify-center w-14 h-14 bg-emerald-100 rounded-2xl text-emerald-600 text-2xl mb-4">
+        <i class="fas fa-users-rays"></i>
+      </div>
+      <h1 class="text-2xl font-extrabold text-slate-900">CompanionConnect</h1>
+      <p class="text-xs text-slate-400 font-semibold tracking-widest mt-1 uppercase">IIT Ropar</p>
+    </div>
+
+    <div class="flex gap-6 justify-center mb-7">
+      <button onclick="toggleAuthMode('login')" id="tab-login" class="auth-tab active text-sm font-bold">Sign In</button>
+      <button onclick="toggleAuthMode('signup')" id="tab-signup" class="auth-tab text-sm font-bold">Create Account</button>
+    </div>
+
+    <div id="login-form" class="space-y-3">
+      <div>
+        <input type="text" id="login-user" placeholder="Username" class="input-field" autocomplete="username" onkeydown="if(event.key==='Enter')handleLogin()">
+        <p class="text-red-500 text-xs mt-1 hidden" id="login-user-err"></p>
+      </div>
+      <div>
+        <div class="relative">
+          <input type="password" id="login-pass" placeholder="Password" class="input-field pr-12" autocomplete="current-password" onkeydown="if(event.key==='Enter')handleLogin()">
+          <button type="button" onclick="togglePassVis('login-pass',this)" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i class="fas fa-eye text-sm"></i></button>
+        </div>
+        <p class="text-red-500 text-xs mt-1 hidden" id="login-pass-err"></p>
+      </div>
+      <p class="text-red-500 text-xs font-semibold hidden" id="login-global-err"></p>
+      <button onclick="handleLogin()" id="login-btn" class="btn-primary w-full mt-1">
+        <span id="login-btn-text">Enter Portal</span>
+        <span id="login-btn-loader" class="hidden"><i class="fas fa-circle-notch fa-spin"></i></span>
+      </button>
+    </div>
+
+    <div id="signup-form" class="space-y-3 hidden">
+      <div>
+        <input type="text" id="reg-user" placeholder="Choose a Username" class="input-field" autocomplete="username" onkeydown="if(event.key==='Enter')handleSignup()">
+        <p class="text-red-500 text-xs mt-1 hidden" id="reg-user-err"></p>
+      </div>
+      <div>
+        <div class="relative">
+          <input type="password" id="reg-pass" placeholder="Set a Password (min 6 chars)" class="input-field pr-12" autocomplete="new-password" onkeydown="if(event.key==='Enter')handleSignup()">
+          <button type="button" onclick="togglePassVis('reg-pass',this)" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i class="fas fa-eye text-sm"></i></button>
+        </div>
+        <p class="text-red-500 text-xs mt-1 hidden" id="reg-pass-err"></p>
+      </div>
+      <p class="text-red-500 text-xs font-semibold hidden" id="reg-global-err"></p>
+      <button onclick="handleSignup()" id="signup-btn" class="btn-primary w-full mt-1" style="background:#059669">
+        <span id="signup-btn-text">Create Account</span>
+        <span id="signup-btn-loader" class="hidden"><i class="fas fa-circle-notch fa-spin"></i></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app-content" class="hidden">
+
+  <!-- Navbar -->
+  <nav class="fixed top-0 w-full glass-nav z-50 px-5 py-3.5">
+    <div class="max-w-7xl mx-auto flex justify-between items-center">
+      <div class="flex items-center gap-2.5 cursor-pointer select-none" onclick="showView('home')">
+        <div class="bg-emerald-600 p-2 rounded-xl text-white text-sm shadow-lg shadow-emerald-200/60">
+          <i class="fas fa-users-rays"></i>
+        </div>
+        <span class="text-lg font-extrabold tracking-tight">Companion<span class="text-emerald-500">Connect</span></span>
+        <span class="hidden sm:inline text-[9px] font-bold bg-slate-100 text-slate-400 px-2 py-0.5 rounded-md ml-1">IIT ROPAR</span>
+      </div>
+
+      <!-- Desktop nav -->
+      <div class="desktop-menu items-center gap-7 font-semibold text-slate-500 text-sm">
+        <button onclick="showView('home')" class="nav-link hover:text-slate-900 transition" id="nav-home">Home</button>
+        <button onclick="showView('sports')" class="nav-link hover:text-slate-900 transition" id="nav-sports">Sports</button>
+        <button onclick="showView('academic')" class="nav-link hover:text-slate-900 transition" id="nav-academic">Academics</button>
+        <button onclick="showView('myrequests')" class="nav-link hover:text-slate-900 transition" id="nav-myrequests">My Posts</button>
+        <button onclick="showView('medical')" class="nav-link text-red-500 hover:text-red-700 font-bold transition" id="nav-medical">🚨 Medical</button>
+        <div class="h-5 w-px bg-slate-200 mx-1"></div>
+        <div class="flex items-center gap-2 text-xs text-slate-500">
+          <div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs" id="nav-avatar">U</div>
+          <span id="nav-username" class="font-semibold text-slate-700"></span>
+        </div>
+        <button onclick="confirmLogout()" class="text-slate-400 hover:text-red-500 transition ml-1" title="Logout"><i class="fas fa-sign-out-alt"></i></button>
+      </div>
+
+      <!-- Mobile hamburger -->
+      <button class="mobile-menu text-slate-600 text-xl p-2" onclick="toggleMobileMenu()" id="hamburger-btn">
+        <i class="fas fa-bars" id="hamburger-icon"></i>
+      </button>
+    </div>
+
+    <!-- Mobile drawer -->
+    <div id="mobile-drawer" class="mobile-menu fixed inset-0 top-[57px] bg-white z-40 px-6 py-8 space-y-4 hidden opacity-0 translate-y-[-10px]">
+      <div class="flex items-center gap-3 mb-6 pb-5 border-b border-slate-100">
+        <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold" id="mob-avatar">U</div>
+        <div>
+          <p class="font-bold text-slate-800" id="mob-username"></p>
+          <p class="text-xs text-emerald-600 font-mono" id="mob-anonid"></p>
+        </div>
+      </div>
+      <button onclick="showView('home');toggleMobileMenu()" class="w-full text-left py-3 px-4 rounded-xl hover:bg-slate-50 font-semibold text-slate-700 flex items-center gap-3"><i class="fas fa-home text-emerald-500 w-5"></i> Home</button>
+      <button onclick="showView('sports');toggleMobileMenu()" class="w-full text-left py-3 px-4 rounded-xl hover:bg-slate-50 font-semibold text-slate-700 flex items-center gap-3"><i class="fas fa-futbol text-emerald-500 w-5"></i> Sports</button>
+      <button onclick="showView('academic');toggleMobileMenu()" class="w-full text-left py-3 px-4 rounded-xl hover:bg-slate-50 font-semibold text-slate-700 flex items-center gap-3"><i class="fas fa-graduation-cap text-emerald-500 w-5"></i> Academics</button>
+      <button onclick="showView('myrequests');toggleMobileMenu()" class="w-full text-left py-3 px-4 rounded-xl hover:bg-slate-50 font-semibold text-slate-700 flex items-center gap-3"><i class="fas fa-list-check text-emerald-500 w-5"></i> My Posts</button>
+      <button onclick="showView('medical');toggleMobileMenu()" class="w-full text-left py-3 px-4 rounded-xl hover:bg-red-50 font-bold text-red-500 flex items-center gap-3"><i class="fas fa-heart-pulse text-red-500 w-5"></i> Medical Emergency</button>
+      <div class="pt-4 border-t border-slate-100">
+        <button onclick="confirmLogout()" class="w-full text-left py-3 px-4 rounded-xl hover:bg-red-50 font-semibold text-slate-500 hover:text-red-500 flex items-center gap-3"><i class="fas fa-sign-out-alt w-5"></i> Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="pt-24 pb-20 px-4 sm:px-6 max-w-7xl mx-auto">
+
+    <!-- HOME -->
+    <section id="home" class="view-section">
+      <div class="grid lg:grid-cols-2 gap-10 items-start py-8">
+        <div>
+          <p class="text-xs font-bold text-emerald-500 tracking-widest uppercase mb-2">Welcome back</p>
+          <h1 class="text-5xl sm:text-6xl font-extrabold leading-tight mb-1">Hi, <span class="text-emerald-600" id="display-user">User</span>.</h1>
+          <p class="text-xs font-bold text-slate-400 mb-7 font-mono">Anonymous ID: <span id="display-anon" class="text-emerald-500 select-all">...</span></p>
+          <p class="text-lg text-slate-500 mb-8 max-w-md leading-relaxed">Find partners for sports, projects, and activities at IIT Ropar. All posts are anonymous — only your ID is shown.</p>
+
+          <div class="bg-white inline-flex items-center gap-4 p-4 rounded-2xl shadow-lg border border-slate-100 mb-8">
+            <div class="w-10 h-10 bg-yellow-50 text-yellow-600 rounded-xl flex items-center justify-center text-lg">
+              <i class="fas fa-bolt"></i>
+            </div>
+            <div>
+              <p class="text-sm font-bold text-slate-700">Live Board</p>
+              <p id="request-count" class="text-xs text-slate-400 mt-0.5">Syncing...</p>
+            </div>
+            <div id="live-dot" class="w-2 h-2 rounded-full bg-green-400 animate-pulse ml-2"></div>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button onclick="showView('sports')" class="btn-primary">Sports Hub</button>
+            <button onclick="showView('academic')" class="btn-secondary">Academics</button>
+            <button onclick="showView('medical')" style="background:#fff1f2;color:#dc2626;border:2px solid #fecaca;border-radius:16px;padding:14px 28px;font-weight:700;cursor:pointer;transition:all .18s" onmouseover="this.style.background='#fecaca'" onmouseout="this.style.background='#fff1f2'"><i class="fas fa-heart-pulse mr-2"></i>Medical</button>
+          </div>
+
+          <div class="mt-8 bg-emerald-50 border border-emerald-100 rounded-2xl p-5 max-w-md">
+            <p class="text-xs font-bold text-emerald-700 uppercase tracking-widest mb-2"><i class="fas fa-shield-halved mr-1"></i> Privacy First</p>
+            <p class="text-sm text-emerald-800">Your real username is never shown on posts. All activity is tied only to your anonymous ID.</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 sm:p-8 rounded-[2.5rem] shadow-xl border border-slate-100">
+          <div class="flex justify-between items-center mb-5">
+            <div>
+              <h3 class="text-xl font-bold">Community Board</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Latest posts from campus</p>
+            </div>
+            <button onclick="fetchLiveFeed(true)" class="text-xs font-bold text-emerald-600 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5">
+              <i class="fas fa-sync-alt" id="refresh-icon"></i> Refresh
+            </button>
+          </div>
+
+          <div class="flex gap-2 flex-wrap mb-4" id="feed-filter-btns">
+            <button onclick="setFeedFilter('all')" class="feed-filter-btn active text-xs font-bold px-3 py-1 rounded-lg bg-slate-900 text-white" data-filter="all">All</button>
+            <button onclick="setFeedFilter('sports')" class="feed-filter-btn text-xs font-bold px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200" data-filter="sports">Sports</button>
+            <button onclick="setFeedFilter('academic')" class="feed-filter-btn text-xs font-bold px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200" data-filter="academic">Academic</button>
+            <button onclick="setFeedFilter('medical')" class="feed-filter-btn text-xs font-bold px-3 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" data-filter="medical">Medical</button>
+          </div>
+
+          <div id="live-feed-container" class="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+            <div class="skeleton h-20 rounded-2xl"></div>
+            <div class="skeleton h-20 rounded-2xl"></div>
+            <div class="skeleton h-16 rounded-2xl"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPORTS -->
+    <section id="sports" class="view-section">
+      <div class="mb-8">
+        <p class="text-xs font-bold text-emerald-500 tracking-widest uppercase mb-1">Find your game</p>
+        <h2 class="text-4xl font-extrabold">Sports Hub</h2>
+        <p class="text-slate-500 mt-2">Post or find partners for sports activities on campus.</p>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div onclick="openModal('Tennis')" class="sport-card bg-white p-8 rounded-[2rem] border border-slate-100 cursor-pointer shadow-sm hover:border-emerald-200">
+          <div class="text-4xl mb-4">🎾</div>
+          <h3 class="text-xl font-bold mb-1">Tennis</h3>
+          <p class="text-sm text-slate-500">Singles or doubles partners, practice sessions, or friendly matches.</p>
+          <div class="mt-5 flex items-center gap-2 text-emerald-600 text-sm font-bold">Post request <i class="fas fa-arrow-right text-xs"></i></div>
+        </div>
+        <div onclick="openModal('Football')" class="sport-card bg-white p-8 rounded-[2rem] border border-slate-100 cursor-pointer shadow-sm hover:border-emerald-200">
+          <div class="text-4xl mb-4">⚽</div>
+          <h3 class="text-xl font-bold mb-1">Football</h3>
+          <p class="text-sm text-slate-500">Need a sub for a match, forming a team, or just a kickaround?</p>
+          <div class="mt-5 flex items-center gap-2 text-emerald-600 text-sm font-bold">Post request <i class="fas fa-arrow-right text-xs"></i></div>
+        </div>
+        <div onclick="openModal('Cricket')" class="sport-card bg-white p-8 rounded-[2rem] border border-slate-100 cursor-pointer shadow-sm hover:border-emerald-200">
+          <div class="text-4xl mb-4">🏏</div>
+          <h3 class="text-xl font-bold mb-1">Cricket</h3>
+          <p class="text-sm text-slate-500">Gully cricket, nets practice, or inter-hostel matches.</p>
+          <div class="mt-5 flex items-center gap-2 text-emerald-600 text-sm font-bold">Post request <i class="fas fa-arrow-right text-xs"></i></div>
+        </div>
+        <div onclick="openModal('Badminton')" class="sport-card bg-white p-8 rounded-[2rem] border border-slate-100 cursor-pointer shadow-sm hover:border-emerald-200">
+          <div class="text-4xl mb-4">🏸</div>
+          <h3 class="text-xl font-bold mb-1">Badminton</h3>
+          <p class="text-sm text-slate-500">Court bookings, singles/doubles, casual or competitive.</p>
+          <div class="mt-5 flex items-center gap-2 text-emerald-600 text-sm font-bold">Post request <i class="fas fa-arrow-right text-xs"></i></div>
+        </div>
+        <div onclick="openModal('Basketball')" class="sport-card bg-white p-8 rounded-[2rem] border border-slate-100 cursor-pointer shadow-sm hover:border-emerald-200">
+          <div class="text-4xl mb-4">🏀</div>
+          <h3 class="text-xl font-bold mb-1">Basketball</h3>
+          <p class="text-sm text-slate-500">5v5, 3v3, or just shooting hoops — find your squad.</p>
+          <div class="mt-5 flex items-center gap-2 text-emerald-600 text-sm font-bold">Post request <i class="fas fa-arrow-right text-xs"></i></div>
+        </div>
+        <div onclick="openModal('Other Sport')" class="sport-card bg-slate-900 text-white p-8 rounded-[2rem] cursor-pointer shadow-xl hover:bg-slate-800">
+          <div class="text-4xl mb-4">✨</div>
+          <h3 class="text-xl font-bold mb-1">Custom Sport</h3>
+          <p class="text-sm text-slate-400">Squash, Swimming, Table Tennis, Chess, or anything else.</p>
+          <div class="mt-5 flex items-center gap-2 text-emerald-400 text-sm font-bold">Post request <i class="fas fa-arrow-right text-xs"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACADEMIC -->
+    <section id="academic" class="view-section">
+      <div class="mb-8">
+        <p class="text-xs font-bold text-blue-500 tracking-widest uppercase mb-1">Collaborate & learn</p>
+        <h2 class="text-4xl font-extrabold">Academic Collab</h2>
+        <p class="text-slate-500 mt-2">Find study partners, project teammates, or subject-specific help.</p>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div onclick="openModal('SolidWorks')" class="acad-card bg-white p-8 rounded-[2rem] border border-slate-100 cursor-pointer shadow-sm hover:border-blue-200">
+          <div class="text-4xl mb-4">📐</div>
+          <h3 class="text-xl font-bold mb-1">SolidWorks</h3>
+          <p class="text-sm text-slate-500">CAD designs, mechanical projects, simulation help.</p>
+          <div class="mt-5 flex items-center gap-2 text-blue-600 text-sm font-bold">Post request <i class="fas fa-arrow-right text-xs"></i></div>
+        </div>
+        <div onclick="openModal('Coding / Programming')" class="acad-card bg-white p-8 rounded-[2rem] border border-slate-100 cursor-pointer shadow-sm hover:border-blue-200">
+          <div class="text-4xl mb-4">💻</div>
+          <h3 class="text-xl font-bold mb-1">Coding</h3>
+          <p class="text-sm text-slate-500">DSA, Web Dev, competitive programming teammates.</p>
+          <div class="mt-5 flex items-center gap-2 text-blue-600 text-sm font-bold">Post request <i class="fas fa-arrow-right text-xs"></i></div>
+        </div>
+        <div onclick="openModal('Mathematics')" class="acad-card bg-white p-8 rounded-[2rem] border border-slate-100 cursor-pointer shadow-sm hover:border-blue-200">
+          <div class="text-4xl mb-4">📊</div>
+          <h3 class="text-xl font-bold mb-1">Mathematics</h3>
+          <p class="text-sm text-slate-500">Linear Algebra, Calculus, Probability study groups.</p>
+          <div class="mt-5 flex items-center gap-2 text-blue-600 text-sm font-bold">Post request <i class="fas fa-arrow-right text-xs"></i></div>
+        </div>
+        <div onclick="openModal('Physics')" class="acad-card bg-white p-8 rounded-[2rem] border border-slate-100 cursor-pointer shadow-sm hover:border-blue-200">
+          <div class="text-4xl mb-4">⚛️</div>
+          <h3 class="text-xl font-bold mb-1">Physics</h3>
+          <p class="text-sm text-slate-500">Mechanics, Electrodynamics, Quantum, lab reports.</p>
+          <div class="mt-5 flex items-center gap-2 text-blue-600 text-sm font-bold">Post request <i class="fas fa-arrow-right text-xs"></i></div>
+        </div>
+        <div onclick="openModal('Research / Internship')" class="acad-card bg-white p-8 rounded-[2rem] border border-slate-100 cursor-pointer shadow-sm hover:border-blue-200">
+          <div class="text-4xl mb-4">🔬</div>
+          <h3 class="text-xl font-bold mb-1">Research</h3>
+          <p class="text-sm text-slate-500">Find co-authors, lab partners, internship buddies.</p>
+          <div class="mt-5 flex items-center gap-2 text-blue-600 text-sm font-bold">Post request <i class="fas fa-arrow-right text-xs"></i></div>
+        </div>
+        <div onclick="openModal('Other Academic')" class="acad-card bg-slate-900 text-white p-8 rounded-[2rem] cursor-pointer shadow-xl hover:bg-slate-800">
+          <div class="text-4xl mb-4">🧪</div>
+          <h3 class="text-xl font-bold mb-1">Custom Topic</h3>
+          <p class="text-sm text-slate-400">Chemistry, Humanities, Economics, or anything else.</p>
+          <div class="mt-5 flex items-center gap-2 text-blue-400 text-sm font-bold">Post request <i class="fas fa-arrow-right text-xs"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MY REQUESTS -->
+    <section id="myrequests" class="view-section">
+      <div class="mb-8 flex justify-between items-end flex-wrap gap-4">
+        <div>
+          <p class="text-xs font-bold text-emerald-500 tracking-widest uppercase mb-1">Your activity</p>
+          <h2 class="text-4xl font-extrabold">My Posts</h2>
+          <p class="text-slate-500 mt-2">All requests posted under your anonymous ID.</p>
+        </div>
+        <button onclick="fetchMyPosts()" class="text-xs font-bold text-emerald-600 bg-emerald-50 hover:bg-emerald-100 px-4 py-2 rounded-xl transition flex items-center gap-2">
+          <i class="fas fa-sync-alt"></i> Refresh
+        </button>
+      </div>
+      <div id="my-posts-container" class="space-y-4">
+        <div class="skeleton h-24 rounded-2xl"></div>
+        <div class="skeleton h-24 rounded-2xl"></div>
+      </div>
+    </section>
+
+    <!-- MEDICAL -->
+    <section id="medical" class="view-section">
+      <div class="max-w-2xl mx-auto">
+        <div class="bg-white p-10 sm:p-14 rounded-[3rem] border-2 border-red-50 text-center shadow-2xl mb-6">
+          <div class="relative inline-flex mb-8">
+            <div class="w-24 h-24 bg-red-100 text-red-500 rounded-full flex items-center justify-center text-4xl pulse-ring">
+              <i class="fas fa-heart-pulse"></i>
+            </div>
+          </div>
+          <h2 class="text-3xl font-extrabold text-red-600 mb-3">Medical Emergency</h2>
+          <p class="text-slate-500 mb-8 max-w-sm mx-auto">Signal the community for urgent medical assistance. Your anonymous ID will be attached so helpers can coordinate.</p>
+          <button onclick="openModal('URGENT MEDICAL AID')" class="w-full font-bold py-5 rounded-2xl text-xl text-white transition shadow-xl shadow-red-100" style="background:#dc2626" onmouseover="this.style.background='#b91c1c'" onmouseout="this.style.background='#dc2626'">
+            <i class="fas fa-bell mr-2"></i> Signal Assistance Now
+          </button>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <a href="tel:01881242113" class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:border-red-200 transition block">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-red-50 text-red-500 rounded-xl flex items-center justify-center"><i class="fas fa-phone"></i></div>
+              <div>
+                <p class="font-bold text-sm">IIT Ropar Medical</p>
+                <p class="text-xs text-slate-500 font-mono">01881-242113</p>
+              </div>
+            </div>
+          </a>
+          <a href="tel:102" class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:border-red-200 transition block">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-red-50 text-red-500 rounded-xl flex items-center justify-center"><i class="fas fa-ambulance"></i></div>
+              <div>
+                <p class="font-bold text-sm">Ambulance</p>
+                <p class="text-xs text-slate-500 font-mono">102 (National)</p>
+              </div>
+            </div>
+          </a>
+          <a href="tel:01881242101" class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:border-red-200 transition block">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-orange-50 text-orange-500 rounded-xl flex items-center justify-center"><i class="fas fa-shield-halved"></i></div>
+              <div>
+                <p class="font-bold text-sm">Campus Security</p>
+                <p class="text-xs text-slate-500 font-mono">01881-242101</p>
+              </div>
+            </div>
+          </a>
+          <a href="tel:112" class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:border-red-200 transition block">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-blue-50 text-blue-500 rounded-xl flex items-center justify-center"><i class="fas fa-star-of-life"></i></div>
+              <div>
+                <p class="font-bold text-sm">Emergency Helpline</p>
+                <p class="text-xs text-slate-500 font-mono">112 (All emergencies)</p>
+              </div>
+            </div>
+          </a>
+        </div>
+
+        <div class="mt-4 bg-amber-50 border border-amber-100 rounded-2xl p-5 text-center">
+          <p class="text-xs font-bold text-amber-700"><i class="fas fa-triangle-exclamation mr-1"></i> For life-threatening emergencies, call 112 immediately. Do not rely solely on this app.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- REQUEST MODAL -->
+<div id="request-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] hidden-modal flex items-center justify-center p-4" style="display:none">
+  <div class="modal-inner bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl p-8">
+    <div class="flex justify-between items-start mb-5">
+      <div>
+        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1" id="modal-category-label">Category</p>
+        <h3 id="modal-title" class="text-2xl font-extrabold text-slate-900">Request</h3>
+      </div>
+      <button onclick="closeModal()" class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Custom topic input (shown for "Other" categories) -->
+    <div id="custom-topic-wrap" class="hidden mb-4">
+      <label class="text-xs font-bold text-slate-500 mb-1.5 block">Specify Topic / Sport</label>
+      <input type="text" id="custom-topic" placeholder="e.g., Squash, Chemistry, Table Tennis..." class="input-field" maxlength="50">
+    </div>
+
+    <div class="mb-2">
+      <label class="text-xs font-bold text-slate-500 mb-1.5 block" id="msg-label">Your Message</label>
+      <textarea id="user-msg" class="input-field h-36 resize-none" maxlength="400" oninput="updateCharCount(this)"></textarea>
+      <div class="flex justify-between mt-1.5">
+        <p class="text-red-500 text-xs hidden" id="msg-error">Please write a message.</p>
+        <p class="text-xs text-slate-400 ml-auto"><span id="char-count">0</span>/400</p>
+      </div>
+    </div>
+
+    <div id="medical-warning" class="hidden bg-red-50 border border-red-100 rounded-xl p-4 mb-4 text-sm text-red-700 font-medium">
+      <i class="fas fa-triangle-exclamation mr-2"></i>For life-threatening emergencies, call <strong>112</strong> immediately in addition to posting here.
+    </div>
+
+    <button id="submit-btn" onclick="submitData()" class="btn-primary w-full mt-2 text-base flex items-center justify-center gap-2">
+      <i class="fas fa-paper-plane" id="submit-icon"></i>
+      <span id="submit-btn-text">Post Request</span>
+    </button>
+
+    <p class="text-center text-xs text-slate-400 mt-3">Posted anonymously as <span class="font-mono text-emerald-600" id="modal-anon-id">...</span></p>
+  </div>
+</div>
+
+<!-- CONFIRM LOGOUT MODAL -->
+<div id="logout-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[150] items-center justify-center p-4" style="display:none">
+  <div class="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl p-8 text-center">
+    <div class="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl text-slate-500">
+      <i class="fas fa-sign-out-alt"></i>
+    </div>
+    <h3 class="text-xl font-extrabold mb-2">Logout?</h3>
+    <p class="text-sm text-slate-500 mb-6">You'll need to sign in again to post or view the community board.</p>
+    <div class="flex gap-3">
+      <button onclick="document.getElementById('logout-modal').style.display='none'" class="btn-secondary flex-1">Cancel</button>
+      <button onclick="logout()" class="flex-1 font-bold py-3 rounded-2xl text-white transition" style="background:#dc2626" onmouseover="this.style.background='#b91c1c'" onmouseout="this.style.background='#dc2626'">Logout</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE_API = "https://sheetdb.io/api/v1/ohos3daqwyngi";
+const USERS_API = BASE_API + "?sheet=Users";
+let activeCat = "";
+let allFeedData = [];
+let currentFeedFilter = 'all';
+let autoRefreshTimer = null;
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function sanitize(str) {
+  const div = document.createElement('div');
+  div.textContent = String(str || '');
+  return div.innerHTML;
+}
+function qs(id) { return document.getElementById(id); }
+function showToast(msg, type = '') {
+  const t = qs('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' ' + type : '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.className = 'toast'; }, 3200);
+}
+function setLoading(btnId, textId, loaderId, loading) {
+  const btn = qs(btnId);
+  if (!btn) return;
+  btn.disabled = loading;
+  if (textId) qs(textId).classList.toggle('hidden', loading);
+  if (loaderId) qs(loaderId).classList.toggle('hidden', !loading);
+}
+function formatTime(ts) {
+  try {
+    const d = new Date(ts);
+    if (isNaN(d)) return ts;
+    const now = new Date();
+    const diff = Math.floor((now - d) / 1000);
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  } catch { return ts; }
+}
+function getCategoryMeta(cat) {
+  const c = (cat || '').toUpperCase();
+  if (c.includes('MEDICAL') || c.includes('URGENT')) return { color: 'bg-red-50 text-red-600', icon: '🚨', filterKey: 'medical' };
+  if (['TENNIS','FOOTBALL','CRICKET','BADMINTON','BASKETBALL','SPORT'].some(s => c.includes(s))) return { color: 'bg-emerald-50 text-emerald-700', icon: '⚽', filterKey: 'sports' };
+  return { color: 'bg-blue-50 text-blue-700', icon: '📚', filterKey: 'academic' };
+}
+function updateCharCount(el) {
+  qs('char-count').textContent = el.value.length;
+}
+
+// ─── AUTH ─────────────────────────────────────────────────────────────────────
+function toggleAuthMode(mode) {
+  qs('login-form').classList.toggle('hidden', mode !== 'login');
+  qs('signup-form').classList.toggle('hidden', mode !== 'signup');
+  qs('tab-login').classList.toggle('active', mode === 'login');
+  qs('tab-signup').classList.toggle('active', mode === 'signup');
+  clearAuthErrors();
+}
+function togglePassVis(inputId, btn) {
+  const inp = qs(inputId);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.innerHTML = inp.type === 'password' ? '<i class="fas fa-eye text-sm"></i>' : '<i class="fas fa-eye-slash text-sm"></i>';
+}
+function clearAuthErrors() {
+  ['login-user-err','login-pass-err','login-global-err','reg-user-err','reg-pass-err','reg-global-err'].forEach(id => {
+    const el = qs(id); if (el) { el.classList.add('hidden'); el.textContent = ''; }
+  });
+  ['login-user','login-pass','reg-user','reg-pass'].forEach(id => {
+    const el = qs(id); if (el) el.classList.remove('error');
+  });
+}
+function showFieldError(fieldId, errId, msg) {
+  const f = qs(fieldId), e = qs(errId);
+  if (f) f.classList.add('error');
+  if (e) { e.textContent = msg; e.classList.remove('hidden'); }
+}
+
+async function handleSignup() {
+  clearAuthErrors();
+  const u = qs('reg-user').value.trim();
+  const p = qs('reg-pass').value.trim();
+  let valid = true;
+  if (!u) { showFieldError('reg-user','reg-user-err','Username is required.'); valid = false; }
+  else if (u.length < 3) { showFieldError('reg-user','reg-user-err','At least 3 characters.'); valid = false; }
+  if (!p) { showFieldError('reg-pass','reg-pass-err','Password is required.'); valid = false; }
+  else if (p.length < 6) { showFieldError('reg-pass','reg-pass-err','At least 6 characters.'); valid = false; }
+  if (!valid) return;
+
+  setLoading('signup-btn','signup-btn-text','signup-btn-loader',true);
+  try {
+    // Fetch all users and do strict client-side uniqueness check
+    const check = await fetch(USERS_API);
+    const allExisting = await check.json();
+    const existing = Array.isArray(allExisting)
+      ? allExisting.filter(row => row.Username === u)
+      : [];
+    if (existing.length > 0) {
+      showFieldError('reg-user','reg-user-err','Username already taken. Choose another.');
+      setLoading('signup-btn','signup-btn-text','signup-btn-loader',false);
+      return;
+    }
+    const anonID = 'IITR_' + Math.floor(1000 + Math.random() * 9000);
+    const res = await fetch(USERS_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: [{ Username: u, Password: p, AnonID: anonID }] })
+    });
+    if (res.ok) {
+      showToast('Account created! Welcome 🎉', 'success');
+      saveAndLogin(u, anonID);
+    } else {
+      const ge = qs('reg-global-err');
+      ge.textContent = 'Registration failed. Please try again.';
+      ge.classList.remove('hidden');
+    }
+  } catch {
+    const ge = qs('reg-global-err');
+    ge.textContent = 'Network error. Check connection.';
+    ge.classList.remove('hidden');
+  }
+  setLoading('signup-btn','signup-btn-text','signup-btn-loader',false);
+}
+
+async function handleLogin() {
+  clearAuthErrors();
+  const u = qs('login-user').value.trim();
+  const p = qs('login-pass').value.trim();
+  let valid = true;
+  if (!u) { showFieldError('login-user','login-user-err','Username is required.'); valid = false; }
+  if (!p) { showFieldError('login-pass','login-pass-err','Password is required.'); valid = false; }
+  if (!valid) return;
+
+  setLoading('login-btn','login-btn-text','login-btn-loader',true);
+  try {
+    // Fetch ALL users and do strict client-side match.
+    // SheetDB query-param filtering is case-insensitive and partial — never trust it for auth.
+    const res = await fetch(USERS_API);
+    if (!res.ok) throw new Error('API error');
+    const allUsers = await res.json();
+    // Exact, case-sensitive match on both fields
+    const match = Array.isArray(allUsers)
+      ? allUsers.find(row => row.Username === u && row.Password === p)
+      : null;
+    if (match) {
+      showToast('Welcome back!', 'success');
+      saveAndLogin(u, match.AnonID);
+    } else {
+      const ge = qs('login-global-err');
+      ge.textContent = 'Incorrect username or password.';
+      ge.classList.remove('hidden');
+      qs('login-user').classList.add('error');
+      qs('login-pass').classList.add('error');
+    }
+  } catch {
+    const ge = qs('login-global-err');
+    ge.textContent = 'Network error. Check connection.';
+    ge.classList.remove('hidden');
+  }
+  setLoading('login-btn','login-btn-text','login-btn-loader',false);
+}
+
+function saveAndLogin(u, id) {
+  localStorage.setItem('cc_user', u);
+  localStorage.setItem('cc_anon', id);
+  checkAuth();
+}
+
+function checkAuth() {
+  const anon = localStorage.getItem('cc_anon');
+  const user = localStorage.getItem('cc_user');
+  if (anon && user) {
+    qs('auth-screen').style.display = 'none';
+    qs('app-content').classList.remove('hidden');
+    qs('display-user').textContent = user;
+    qs('display-anon').textContent = anon;
+    qs('nav-username').textContent = user;
+    qs('nav-avatar').textContent = user.charAt(0).toUpperCase();
+    qs('mob-username').textContent = user;
+    qs('mob-anonid').textContent = anon;
+    qs('mob-avatar').textContent = user.charAt(0).toUpperCase();
+    showView('home');   // ← ensure home section is always active and visible
+    startAutoRefresh();
+    fetchLiveFeed(false);
+  }
+}
+
+function confirmLogout() {
+  qs('logout-modal').style.display = 'flex';
+}
+function logout() {
+  clearInterval(autoRefreshTimer);
+  localStorage.clear();
+  location.reload();
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+function showView(viewId) {
+  document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+  const target = qs(viewId);
+  if (!target) return;
+  target.classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active-nav'));
+  const navBtn = qs('nav-' + viewId);
+  if (navBtn) navBtn.classList.add('active-nav');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (viewId === 'myrequests') fetchMyPosts();
+}
+
+let mobileMenuOpen = false;
+function toggleMobileMenu() {
+  const drawer = qs('mobile-drawer');
+  const icon = qs('hamburger-icon');
+  mobileMenuOpen = !mobileMenuOpen;
+  if (mobileMenuOpen) {
+    drawer.classList.remove('hidden');
+    requestAnimationFrame(() => {
+      drawer.style.opacity = '1';
+      drawer.style.transform = 'translateY(0)';
+    });
+    icon.className = 'fas fa-times';
+    document.body.style.overflow = 'hidden';
+  } else {
+    drawer.style.opacity = '0';
+    drawer.style.transform = 'translateY(-10px)';
+    setTimeout(() => drawer.classList.add('hidden'), 300);
+    icon.className = 'fas fa-bars';
+    document.body.style.overflow = '';
+  }
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function openModal(cat) {
+  activeCat = cat;
+  qs('modal-title').textContent = cat;
+  qs('modal-category-label').textContent = getCategoryLabel(cat);
+  qs('user-msg').value = '';
+  qs('char-count').textContent = '0';
+  qs('msg-error').classList.add('hidden');
+  qs('user-msg').classList.remove('error');
+  qs('modal-anon-id').textContent = localStorage.getItem('cc_anon') || '...';
+
+  const isCustom = cat.includes('Other');
+  qs('custom-topic-wrap').classList.toggle('hidden', !isCustom);
+  if (isCustom) { qs('custom-topic').value = ''; }
+
+  const isMedical = cat.includes('URGENT') || cat.includes('MEDICAL');
+  qs('medical-warning').classList.toggle('hidden', !isMedical);
+
+  // Contextual placeholders
+  const box = qs('user-msg');
+  if (isMedical) box.placeholder = "e.g., 'Need O+ blood donor urgently at Boys Hostel' or 'Injured near the main gate, need help to reach the medical center.'";
+  else if (cat.includes('Academic') || cat.includes('SolidWorks') || cat.includes('Coding') || cat.includes('Mathematics') || cat.includes('Physics') || cat.includes('Research') || cat.includes('Other Academic')) box.placeholder = "e.g., 'Looking for a teammate for the ME202 project.' or 'Anyone free to help with this week's DSA assignment?'";
+  else box.placeholder = "e.g., 'Match at 6 PM today at Court 2, need 1 more player.' or 'Anyone up for badminton after dinner?'";
+
+  const modal = qs('request-modal');
+  modal.style.display = 'flex';
+  setTimeout(() => {
+    modal.classList.remove('hidden-modal');
+    modal.classList.add('shown-modal');
+  }, 10);
+  setTimeout(() => qs('user-msg').focus(), 300);
+}
+
+function closeModal() {
+  const modal = qs('request-modal');
+  modal.classList.remove('shown-modal');
+  modal.classList.add('hidden-modal');
+  setTimeout(() => { modal.style.display = 'none'; }, 250);
+}
+
+function getCategoryLabel(cat) {
+  if (cat.includes('URGENT') || cat.includes('MEDICAL')) return '🚨 Emergency';
+  if (['Tennis','Football','Cricket','Badminton','Basketball'].includes(cat)) return '⚽ Sports';
+  if (cat.includes('Other Sport')) return '✨ Sports – Custom';
+  return '📚 Academic';
+}
+
+// ─── DATA OPS ─────────────────────────────────────────────────────────────────
+async function submitData() {
+  let msg = qs('user-msg').value.trim();
+  let valid = true;
+  if (!msg) {
+    qs('msg-error').classList.remove('hidden');
+    qs('user-msg').classList.add('error');
+    valid = false;
+  }
+
+  let finalCat = activeCat;
+  if (activeCat.includes('Other')) {
+    const custom = qs('custom-topic').value.trim();
+    if (custom) finalCat = custom;
+  }
+  if (!valid) return;
+
+  const btn = qs('submit-btn');
+  btn.disabled = true;
+  qs('submit-btn-text').textContent = 'Posting...';
+  qs('submit-icon').className = 'fas fa-circle-notch fa-spin';
+
+  const payload = {
+    data: [{
+      Timestamp: new Date().toISOString(),
+      Category: sanitize(finalCat),
+      User_Anon: localStorage.getItem('cc_anon'),
+      Message: sanitize(msg)
+    }]
+  };
+
+  try {
+    const res = await fetch(BASE_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      closeModal();
+      showToast('Posted successfully! 🎉', 'success');
+      await fetchLiveFeed(true);
+    } else {
+      showToast('Post failed. Try again.', 'error');
+    }
+  } catch {
+    showToast('Network error. Check your connection.', 'error');
+  }
+
+  btn.disabled = false;
+  qs('submit-btn-text').textContent = 'Post Request';
+  qs('submit-icon').className = 'fas fa-paper-plane';
+}
+
+async function fetchLiveFeed(showSpinner = false) {
+  const container = qs('live-feed-container');
+  const counter = qs('request-count');
+  const icon = qs('refresh-icon');
+
+  if (showSpinner && icon) icon.classList.add('fa-spin');
+
+  try {
+    const res = await fetch(BASE_API + '?limit=50');
+    const data = await res.json();
+    allFeedData = Array.isArray(data) ? data : [];
+    counter.textContent = `${allFeedData.length} total posts`;
+    renderFeed();
+  } catch {
+    container.innerHTML = '<div class="text-center py-8 text-slate-400"><i class="fas fa-wifi-slash text-2xl mb-3 block"></i><p class="text-sm font-semibold">Could not load feed</p><p class="text-xs mt-1">Check your connection and refresh</p></div>';
+    counter.textContent = 'Sync error';
+  }
+  if (icon) icon.classList.remove('fa-spin');
+}
+
+function setFeedFilter(filter) {
+  currentFeedFilter = filter;
+  document.querySelectorAll('.feed-filter-btn').forEach(b => {
+    const active = b.dataset.filter === filter;
+    b.className = active
+      ? 'feed-filter-btn active text-xs font-bold px-3 py-1 rounded-lg bg-slate-900 text-white'
+      : 'feed-filter-btn text-xs font-bold px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200';
+    if (filter === 'medical') {
+      if (active) b.className = 'feed-filter-btn active text-xs font-bold px-3 py-1 rounded-lg bg-red-600 text-white';
+    }
+  });
+  renderFeed();
+}
+
+function renderFeed() {
+  const container = qs('live-feed-container');
+  const myAnon = localStorage.getItem('cc_anon');
+  let data = [...allFeedData].reverse();
+
+  if (currentFeedFilter !== 'all') {
+    data = data.filter(item => {
+      const meta = getCategoryMeta(item.Category);
+      return meta.filterKey === currentFeedFilter;
+    });
+  }
+
+  const shown = data.slice(0, 15);
+
+  if (shown.length === 0) {
+    container.innerHTML = `<div class="text-center py-10 text-slate-400"><i class="fas fa-inbox text-3xl mb-3 block opacity-30"></i><p class="text-sm font-semibold">No posts yet</p><p class="text-xs mt-1">Be the first to post!</p></div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  shown.forEach(item => {
+    const meta = getCategoryMeta(item.Category);
+    const isMyPost = item.User_Anon === myAnon;
+    const card = document.createElement('div');
+    card.className = 'feed-card bg-white p-4 rounded-2xl border border-slate-100 cursor-default' + (isMyPost ? ' my-post-card' : '');
+    card.innerHTML = `
+      <div class="flex justify-between items-start gap-2 mb-2">
+        <span class="badge ${meta.color}">${meta.icon} ${sanitize(item.Category)}</span>
+        <span class="text-[10px] text-slate-400 font-medium shrink-0">${formatTime(item.Timestamp)}</span>
+      </div>
+      <p class="text-sm text-slate-800 font-medium leading-relaxed">${sanitize(item.Message)}</p>
+      <div class="flex items-center justify-between mt-2.5">
+        <span class="text-[10px] font-bold text-slate-400 font-mono">BY ${sanitize(item.User_Anon)}</span>
+        ${isMyPost ? '<span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Your post</span>' : ''}
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  if (data.length > 15) {
+    const more = document.createElement('p');
+    more.className = 'text-xs text-center text-slate-400 pt-2 pb-1';
+    more.textContent = `+ ${data.length - 15} more posts`;
+    container.appendChild(more);
+  }
+}
+
+async function fetchMyPosts() {
+  const container = qs('my-posts-container');
+  const myAnon = localStorage.getItem('cc_anon');
+  container.innerHTML = '<div class="skeleton h-24 rounded-2xl"></div><div class="skeleton h-24 rounded-2xl mt-4"></div>';
+
+  try {
+    const res = await fetch(`${BASE_API}?User_Anon=${encodeURIComponent(myAnon)}`);
+    const data = await res.json();
+    if (!Array.isArray(data) || data.length === 0) {
+      container.innerHTML = `<div class="bg-white rounded-[2rem] border border-slate-100 shadow-sm p-12 text-center"><i class="fas fa-feather text-4xl text-slate-200 mb-4 block"></i><p class="font-bold text-slate-500">No posts yet</p><p class="text-sm text-slate-400 mt-1 mb-6">Your requests will appear here</p><button onclick="showView('sports')" class="btn-primary text-sm py-3 px-6">Post Your First Request</button></div>`;
+      return;
+    }
+    container.innerHTML = '';
+    const sorted = [...data].reverse();
+    sorted.forEach(item => {
+      const meta = getCategoryMeta(item.Category);
+      const card = document.createElement('div');
+      card.className = 'bg-white p-5 rounded-2xl border border-slate-100 shadow-sm my-post-card';
+      card.innerHTML = `
+        <div class="flex justify-between items-start mb-3 gap-2">
+          <span class="badge ${meta.color}">${meta.icon} ${sanitize(item.Category)}</span>
+          <span class="text-[10px] text-slate-400 font-medium">${formatTime(item.Timestamp)}</span>
+        </div>
+        <p class="text-sm text-slate-800 font-medium leading-relaxed">${sanitize(item.Message)}</p>
+        <p class="text-[10px] font-bold text-slate-400 font-mono mt-3">ID: ${sanitize(item.User_Anon)}</p>
+      `;
+      container.appendChild(card);
+    });
+    const note = document.createElement('p');
+    note.className = 'text-xs text-center text-slate-400 mt-4';
+    note.textContent = `${data.length} total post${data.length !== 1 ? 's' : ''} from your account`;
+    container.appendChild(note);
+  } catch {
+    container.innerHTML = '<div class="text-center py-10 text-slate-400"><i class="fas fa-wifi-slash text-2xl mb-3 block"></i><p class="text-sm">Could not load your posts. Check connection.</p></div>';
+  }
+}
+
+function startAutoRefresh() {
+  clearInterval(autoRefreshTimer);
+  autoRefreshTimer = setInterval(() => fetchLiveFeed(false), 60000);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function init() {
+  checkAuth();
+  // Close modal on backdrop click
+  qs('request-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+  qs('logout-modal').addEventListener('click', function(e) {
+    if (e.target === this) this.style.display = 'none';
+  });
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closeModal();
+      qs('logout-modal').style.display = 'none';
+      if (mobileMenuOpen) toggleMobileMenu();
+    }
+  });
+}
+</script>
+</body>
+</html>
